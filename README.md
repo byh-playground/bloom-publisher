@@ -52,6 +52,17 @@ Then `cd projects/bloom-takraw && npm run build:itch` runs locally. For GitHub A
 
 No secret or itch.io account is needed for packaging. Upload remains a separate, explicit release step.
 
+### When the game's version lives in HTML
+
+If a game has no `package.json.version` and displays its authoritative version in its root HTML, use an explicit `versionFrom` setting rather than duplicating the number:
+
+```json
+"versionFrom": {"type":"html-id","file":"index.html","id":"product-version"}
+```
+
+Publisher reads the trimmed plain-text value of the unique element with that id. Missing, duplicated, or non-plain-text versions fail the build. Existing `package.json.version` consumers (e.g. Takraw) are unchanged.
+
+
 ### Commands
 
 ```sh

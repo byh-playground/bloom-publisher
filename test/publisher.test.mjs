@@ -6,7 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { build } from '../src/build.mjs';
 import { inspectZip, compareZip } from '../src/core/inspect-zip.mjs';
-import { loadConfig } from '../src/core/config.mjs';
+import { loadConfig, resolveVersion } from '../src/core/config.mjs';
 
 function projectFixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bloom-publisher-test-'));
@@ -88,3 +88,28 @@ test('build rejects tampered pinned CDN modules', async t => {
   fs.writeFileSync(path.join(root, 'gamekit.lock.json'), JSON.stringify({modules:{test:{url:'https://cdn.jsdelivr.net/npm/test@1.0.0/a.mjs',sha256:'bad'}}}));
   await assert.rejects(() => build({root,fetchImpl}), /Integrity mismatch/);
 });
+
+test('versionFrom reads the game HTML version as the single source of truth', async t => {
+  const { root, fetchImpl } = projectFixture(t);
+  fs.appendFileSync(path.join(root, 'index.html'), '\n<small id="product-version" class="product-version">\n  0.12.3\n</small>\n');
+  const content = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  fs.writeFileSync(path.join(root, 'bloom-publisher.json'), JSON.stringify({
+    name: 'duck-fixture',
+    versionFrom: { type: 'html-id', file: 'index.html', id: 'product-version' },
+    itch: { include: ['index.html', 'src'], vendor: { mode: 'jsdelivr-importmap', lock: 'gamekit.lock.json' } },
+  }));
+  const result = await build({ root, fetchImpl });
+  assert.equal(result.report.version, '0.12.3');
+  assert.match(result.zip, /duck-fixture-itch-0\.12\.3\.zip$/);
+  assert.equal(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), content);
+});
+
+test('versionFrom rejects duplicate or missing game HTML version elements', t => {
+  const { root } = projectFixture(t);
+  const cfg = {name:'duck-fixture', versionFrom:{type:'html-id',file:'index.html',id:'product-version'}, itch:{include:['index.html','src']}};
+  fs.writeFileSync(path.join(root, 'bloom-publisher.json'), JSON.stringify(cfg));
+  assert.throws(() => resolveVersion(root, loadConfig(root)), /Expected exactly one HTML version/);
+  fs.appendFileSync(path.join(root,'index.html'), '<small id="product-version">0.12.3</small><small id="product-version">0.12.4</small>');
+  assert.throws(() => resolveVersion(root, loadConfig(root)), /Expected exactly one HTML version/);
+});
+
