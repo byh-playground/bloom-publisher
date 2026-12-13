@@ -1,0 +1,66 @@
+name: BLOOM Takraw itch artifact parity
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'bin/**'
+      - 'examples/bloom-takraw.publisher.json'
+      - '.github/workflows/takraw-parity.yml'
+      - 'package.json'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'bin/**'
+      - 'examples/bloom-takraw.publisher.json'
+      - '.github/workflows/takraw-parity.yml'
+      - 'package.json'
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout Publisher
+        uses: actions/checkout@v4
+        with:
+          path: publisher
+          persist-credentials: false
+      - name: Checkout BLOOM Foot Volleyball
+        uses: actions/checkout@v4
+        with:
+          repository: byh-playground/bloom-takraw
+          ref: main
+          path: game
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Record game baseline commit
+        working-directory: game
+        run: git rev-parse HEAD
+      - name: Legacy itch artifact
+        working-directory: game
+        run: npm run build:itch
+      - name: Publisher itch artifact
+        run: |
+          cp publisher/examples/bloom-takraw.publisher.json game/bloom-publisher.json
+          node publisher/bin/bloom-publisher.mjs build --project game --platform itch
+      - name: Compare extracted path and content SHA256
+        run: |
+          VERSION=$(node -p "JSON.parse(require('node:fs').readFileSync('game/package.json', 'utf8')).version")
+          node publisher/bin/bloom-publisher.mjs compare \
+            "game/dist/bloom-takraw-itch-${VERSION}.zip" \
+            "game/dist/bloom-publisher/bloom-takraw-itch-${VERSION}.zip"
+      - name: Upload candidate artifact for manual iframe QA
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bloom-takraw-itch-publisher
+          path: game/dist/bloom-publisher/bloom-takraw-itch-*.zip
+          retention-days: 7
