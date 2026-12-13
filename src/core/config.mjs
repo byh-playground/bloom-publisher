@@ -18,11 +18,36 @@ export function loadConfig(root, filename = 'bloom-publisher.json') {
   if (config.itch.vendor?.mode && config.itch.vendor.mode !== 'jsdelivr-importmap') throw Error('Config: unsupported vendor.mode');
   if (config.itch.vendor?.lock && !allowedPath(config.itch.vendor.lock)) throw Error('Config: invalid lock path');
   if (config.version && !/^[a-zA-Z0-9._+-]+$/.test(config.version)) throw Error('Config: invalid version');
+  if (config.versionFrom !== undefined) {
+    const source = config.versionFrom;
+    if (config.version || !source || source.type !== 'html-id' || !allowedPath(source.file) ||
+        typeof source.id !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]*$/.test(source.id)) {
+      throw Error('Config: versionFrom requires {type:"html-id",file:"index.html",id:"..."} and no version');
+    }
+  }
   return config;
 }
 
 export function resolveVersion(root, config) {
   if (config.version) return config.version;
+  if (config.versionFrom) {
+    const { file, id } = config.versionFrom;
+    const html = fs.readFileSync(safeSourcePath(root, file), 'utf8');
+    const values = [];
+    const openTag = /<([A-Za-z][A-Za-z0-9-]*)\b([^>]*)>/g;
+    for (const tag of html.matchAll(openTag)) {
+      const attribute = tag[2].match(/(?:^|\s)id\s*=\s*(["'])(.*?)\1/i);
+      if (attribute?.[2] !== id) continue;
+      const start = tag.index + tag[0].length;
+      const closing = new RegExp('</' + tag[1] + '\\s*>', 'i').exec(html.slice(start));
+      if (!closing) throw Error('Unclosed version element: ' + id);
+      const value = html.slice(start, start + closing.index).trim();
+      if (!/^[A-Za-z0-9._+-]+$/.test(value)) throw Error('Invalid version text in ' + file + '#' + id);
+      values.push(value);
+    }
+    if (values.length !== 1) throw Error('Expected exactly one HTML version element: ' + file + '#' + id);
+    return values[0];
+  }
   const packageFile = path.join(root, 'package.json');
   if (fs.existsSync(packageFile)) {
     const pkg = JSON.parse(fs.readFileSync(packageFile, 'utf8'));
