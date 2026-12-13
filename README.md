@@ -24,7 +24,7 @@ node bin/bloom-publisher.mjs build \
   --platform itch
 ```
 
-Copy `examples/bloom-takraw.publisher.json` to `../bloom-takraw/bloom-publisher.json` **before** running the command. No other consumer modification is required.
+New consumers copy `examples/bloom-takraw.publisher.json` as a starting point and commit an adapted `bloom-publisher.json` in the game root. The game repository owns its configuration.
 
 Output files (inside the game checkout):
 
@@ -34,18 +34,23 @@ dist/bloom-publisher/bloom-takraw-itch-VERSION.zip    # HTML5 artifact
 dist/bloom-publisher/bloom-takraw-itch-VERSION.report.json
 ```
 
-### Compare against the current itch builder
+### Historical parity regression
 
-```sh
-cd ../bloom-takraw
-npm run build:itch
-cd ../bloom-publisher
-node bin/bloom-publisher.mjs compare \
-  ../bloom-takraw/dist/bloom-takraw-itch-VERSION.zip \
-  ../bloom-takraw/dist/bloom-publisher/bloom-takraw-itch-VERSION.zip
+The Publisher CI checks out **BLOOM Takraw before migration** at commit `bf1794ab7afe9e5b7570649485eeec448454a529`, builds the legacy ZIP using `node scripts/build-itch.mjs`, then packages the **same frozen sources** with Publisher. It compares all extracted paths and SHA-256 file hashes. This baseline stays immutable even when the game's `build:itch` script is replaced with Publisher.
+
+The `equal: true` result proves identical extracted file content, **not** rendering, multiplayer, saves, or embedded-browser parity. See [validation checklist](docs/takraw-parity.md).
+
+### Consumer integration (local sibling repositories and Actions)
+
+Keep `bloom-publisher` and each game under the same `projects/` parent. The **game** owns `bloom-publisher.json` and can expose one npm command:
+
+```json
+"build:itch": "node ../bloom-publisher/bin/bloom-publisher.mjs build --project . --platform itch"
 ```
 
-`equal: true` means the **file paths and extracted file contents** are identical. It does **not** prove rendering, multiplayer, saves or embedded-browser runtime parity. Browser E2E validation is still required; see [validation checklist](docs/takraw-parity.md).
+Then `cd projects/bloom-takraw && npm run build:itch` runs locally. For GitHub Actions, checkout the game into `bloom-takraw/` and Publisher into `bloom-publisher/` beneath the same `$GITHUB_WORKSPACE`; running the **same npm script** from `bloom-takraw/` produces the ZIP. Pin the Publisher checkout to a **full commit SHA**. Do not use mutable `main` or `latest` for release builds.
+
+No secret or itch.io account is needed for packaging. Upload remains a separate, explicit release step.
 
 ### Commands
 
@@ -68,7 +73,7 @@ npm run check
 
 ## Automated parity on GitHub Actions
 
-The `BLOOM Takraw itch artifact parity` workflow checks out `byh-playground/bloom-takraw`, records the resolved game SHA, builds both packages on the same source commit, compares each extracted file path and SHA-256 hash, and uploads the candidate ZIP for manual QA. It does **not** upload to itch.io or mutate the game repository. The live itch iframe remains a separate manual acceptance gate.
+The `BLOOM Takraw itch artifact parity` workflow checks out the frozen pre-migration `byh-playground/bloom-takraw` commit `bf1794ab7afe9e5b7570649485eeec448454a529`, builds both packages on those same sources, compares each extracted file path and SHA-256 hash, and uploads the candidate ZIP for manual QA. It does **not** upload to itch.io or mutate the game repository. The live itch iframe remains a separate manual acceptance gate.
 
 ## Status
 
