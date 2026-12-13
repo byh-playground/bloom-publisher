@@ -4,7 +4,7 @@ import { build } from '../src/build.mjs';
 import { compareZip, inspectZip } from '../src/core/inspect-zip.mjs';
 
 function help() {
-  console.log(`BLOOM Publisher v0.1.0
+  console.log(`BLOOM Publisher v0.1.1
 Usage:
   bloom-publisher build [--project PATH] [--platform itch] [--config bloom-publisher.json]
   bloom-publisher inspect ZIP
