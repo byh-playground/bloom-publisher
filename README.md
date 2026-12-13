@@ -72,4 +72,4 @@ The `BLOOM Takraw itch artifact parity` workflow checks out `byh-playground/bloo
 
 ## Status
 
-**Candidate 0.1.0**. Synthetic fixture tests are provided. Actual `bloom-takraw` artifact parity and itch.io in-browser smoke test have **not** been completed in this environment. Do not replace an existing live upload until these are validated.
+**Candidate 0.1.0**. Synthetic tests **5/5 passed**. The [BLOOM Takraw artifact parity workflow](https://github.com/byh-playground/bloom-publisher/actions/runs/49084936520) also **passed** on game version `0.31.23`: all **115 extracted paths and SHA-256 content hashes match** the legacy ZIP. The candidate ZIP is available as a workflow artifact for manual QA. **Actual itch.io draft iframe gameplay, persistence, controls, multiplayer and mobile smoke tests remain unverified**. Do not replace the existing live upload until those checks pass.
