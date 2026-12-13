@@ -1,0 +1,13 @@
+{
+  "name": "bloom-publisher",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BLOOM: reusable, platform-aware release packaging and publishing CLI",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "bin": { "bloom-publisher": "./bin/bloom-publisher.mjs" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check bin/bloom-publisher.mjs && node --check src/build.mjs && node --check src/core/vendor.mjs && npm test"
+  }
+}
