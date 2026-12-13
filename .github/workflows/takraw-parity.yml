@@ -31,11 +31,12 @@ jobs:
         with:
           path: publisher
           persist-credentials: false
-      - name: Checkout BLOOM Foot Volleyball
+      - name: Checkout BLOOM Foot Volleyball (frozen pre-migration fixture)
         uses: actions/checkout@v4
         with:
           repository: byh-playground/bloom-takraw
-          ref: main
+          # Keep this pre-migration commit: game/main later calls Publisher itself.
+          ref: bf1794ab7afe9e5b7570649485eeec448454a529
           path: game
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -44,9 +45,9 @@ jobs:
       - name: Record game baseline commit
         working-directory: game
         run: git rev-parse HEAD
-      - name: Legacy itch artifact
+      - name: Legacy itch artifact (frozen fixture)
         working-directory: game
-        run: npm run build:itch
+        run: node scripts/build-itch.mjs
       - name: Publisher itch artifact
         run: |
           cp publisher/examples/bloom-takraw.publisher.json game/bloom-publisher.json
