@@ -39,9 +39,10 @@ jobs:
           ref: bf1794ab7afe9e5b7570649485eeec448454a529
           path: game
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version: '26'
+          check-latest: true
       - name: Record game baseline commit
         working-directory: game
         run: git rev-parse HEAD
